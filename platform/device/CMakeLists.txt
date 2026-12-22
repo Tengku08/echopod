@@ -290,11 +290,12 @@ if(CMAKE_CROSSCOMPILING)
         PROPERTIES COMPILE_OPTIONS -Os
     )
 endif()
+target_compile_options(echo_device PRIVATE -Os)
 target_link_libraries(echo_device PRIVATE ${ECHO_INTERFACE} echo_np_faces echo_device_logic echo_options echo_lto)
 list(TRANSFORM ECHO_OVERLAY_IMPORTS PREPEND "-Wl,--require-defined=" OUTPUT_VARIABLE
     ECHO_OVERLAY_IMPORT_OPTIONS)
 target_link_options(echo_device PRIVATE
-    -flto -flto-partition=one
+    -Oz -fipa-pta -flto -flto-partition=one
     ${ECHO_OVERLAY_IMPORT_OPTIONS}
     -Wl,--require-defined=NOW_PLAYING_FACES
     -Wl,--require-defined=APP_STARTUP

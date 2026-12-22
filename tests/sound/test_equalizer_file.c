@@ -7,15 +7,15 @@
 enum {
     PRESET_FIELD = 6,
     GAINS_FIELD = 7,
-    NAME_LENGTH_FIELD = 14,
-    NAME_FIELD = 16,
-    CHECKSUM_FIELD = 80
+    NAME_LENGTH_FIELD = 17,
+    NAME_FIELD = 20,
+    CHECKSUM_FIELD = 84
 };
 
 static EqualizerChoice custom_choice(void)
 {
     EqualizerChoice choice = {.preset = EQUALIZER_PRESET_CUSTOM,
-                              .custom_gains = {-12, -3, 0, 2, 5, 9, 12},
+                              .custom_gains = {-12, -3, 0, 2, 5, 9, 12, -7, 8, 12},
                               .preset_name = "custom.txt"};
     return choice;
 }
@@ -79,16 +79,16 @@ static void out_of_range_values_are_rejected(void)
     CHECK(!equalizer_file_decode(bytes, sizeof bytes, &choice));
 }
 
-static void the_custom_curve_uses_seven_bands_from_63_hz_to_16_khz(void)
+static void the_custom_curve_uses_ten_bands_from_31_hz_to_16_khz(void)
 {
     EqualizerChoice choice = custom_choice();
     EqualizerCurve curve = equalizer_file_curve(&choice);
     CHECK_EQUAL(EQUALIZER_CUSTOM_BANDS, curve.band_count);
-    CHECK_EQUAL(63, curve.bands[0].frequency_hz);
-    CHECK_EQUAL(1000, curve.bands[3].frequency_hz);
-    CHECK_EQUAL(16000, curve.bands[6].frequency_hz);
+    CHECK_EQUAL(31, curve.bands[0].frequency_hz);
+    CHECK_EQUAL(1000, curve.bands[5].frequency_hz);
+    CHECK_EQUAL(16000, curve.bands[9].frequency_hz);
     CHECK_EQUAL(-120, curve.bands[0].gain_tenths);
-    CHECK_EQUAL(120, curve.bands[6].gain_tenths);
+    CHECK_EQUAL(120, curve.bands[9].gain_tenths);
 }
 
 static void the_stock_presets_keep_their_bands(void)
@@ -124,8 +124,25 @@ static void a_version_one_file_still_loads(void)
     CHECK(equalizer_file_decode(bytes, sizeof bytes, &loaded));
     CHECK_EQUAL(EQUALIZER_PRESET_CUSTOM, loaded.preset);
     CHECK_EQUAL('\0', loaded.preset_name[0]);
-    CHECK_EQUAL(-12, loaded.custom_gains[0]);
-    CHECK_EQUAL(-5, loaded.custom_gains[6]);
+    CHECK_EQUAL(-12, loaded.custom_gains[1]);
+    CHECK_EQUAL(-5, loaded.custom_gains[9]);
+}
+
+static void version_two_keeps_the_name_and_maps_gains(void)
+{
+    uint8_t old[84] = {'E', 'M', 'E', 'Q', 2, 0, EQUALIZER_PRESET_FILE,
+                       13, 14, 15, 16, 17, 18, 19, 5, 0, 'a', '.', 't', 'x', 't'};
+    uint32_t hash = hash_update(HASH_START, old, 80);
+    for (int i = 0; i < 4; i++) {
+        old[80 + i] = (uint8_t)(hash >> (8 * i));
+    }
+    EqualizerChoice choice;
+    CHECK(!equalizer_file_decode(old, 83, &choice));
+    CHECK(equalizer_file_decode(old, sizeof old, &choice));
+    CHECK_EQUAL(EQUALIZER_PRESET_FILE, choice.preset);
+    CHECK(strcmp("a.txt", choice.preset_name) == 0);
+    const int8_t expected[10] = {0, 1, 2, 0, 3, 4, 5, 0, 6, 7};
+    CHECK(memcmp(expected, choice.custom_gains, sizeof expected) == 0);
 }
 
 int main(void)
@@ -135,9 +152,10 @@ int main(void)
         TEST_CASE(a_choice_survives_a_round_trip),
         TEST_CASE(a_corrupted_or_short_file_is_rejected),
         TEST_CASE(out_of_range_values_are_rejected),
-        TEST_CASE(the_custom_curve_uses_seven_bands_from_63_hz_to_16_khz),
+        TEST_CASE(the_custom_curve_uses_ten_bands_from_31_hz_to_16_khz),
         TEST_CASE(the_stock_presets_keep_their_bands),
         TEST_CASE(a_version_one_file_still_loads),
+        TEST_CASE(version_two_keeps_the_name_and_maps_gains),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

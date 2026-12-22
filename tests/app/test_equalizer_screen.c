@@ -143,7 +143,7 @@ static void play_grabs_a_band_and_volume_changes_its_level(void)
     press(editor, KEY_VOLUME_UP, KEY_GESTURE_REPEAT);
     CHECK_EQUAL(2, store.choice.custom_gains[0]);
     CHECK_EQUAL(20, fake_hal_equalizer().bands[0].gain_tenths);
-    CHECK(strcmp("63 Hz   +2 dB", equalizer.editor.band_text) == 0);
+    CHECK(strcmp("31 Hz   +2 dB", equalizer.editor.band_text) == 0);
     CHECK(strcmp("Preamp -2 dB", equalizer.editor.preamp_text) == 0);
     tap(editor, KEY_PLAY);
     CHECK(!equalizer.editor.editing);
@@ -152,7 +152,7 @@ static void play_grabs_a_band_and_volume_changes_its_level(void)
     tap(editor, KEY_VOLUME_DOWN);
     CHECK_EQUAL(-1, store.choice.custom_gains[1]);
     CHECK_EQUAL(2, store.choice.custom_gains[0]);
-    CHECK(strcmp("160 Hz   -1 dB", equalizer.editor.band_text) == 0);
+    CHECK(strcmp("63 Hz   -1 dB", equalizer.editor.band_text) == 0);
 }
 
 static void a_missed_band_is_one_press_back(void)
@@ -242,6 +242,27 @@ static void the_saved_choice_comes_back_at_start(void)
     CHECK_EQUAL(-1, reloaded.choice.custom_gains[0]);
     CHECK_EQUAL(EQUALIZER_CUSTOM_BANDS, fake_hal_equalizer().band_count);
     CHECK_EQUAL(-10, fake_hal_equalizer().bands[0].gain_tenths);
+}
+
+static void the_tenth_band_reaches_audio_after_reload(void)
+{
+    Screen *editor = open_editor();
+    for (int i = 0; i < 9; i++) {
+        tap(editor, KEY_VOLUME_UP);
+    }
+    CHECK_EQUAL(9, equalizer.editor.band);
+    tap(editor, KEY_PLAY);
+    tap(editor, KEY_VOLUME_DOWN);
+    tap(editor, KEY_BACK);
+    tap(editor, KEY_BACK);
+    EqualizerStore reloaded;
+    equalizer_store_load(&reloaded);
+    equalizer_store_apply(&reloaded);
+    CHECK_EQUAL(EQUALIZER_PRESET_CUSTOM, reloaded.choice.preset);
+    CHECK_EQUAL(-1, reloaded.choice.custom_gains[9]);
+    CHECK_EQUAL(EQUALIZER_CUSTOM_BANDS, fake_hal_equalizer().band_count);
+    CHECK_EQUAL(16000, fake_hal_equalizer().bands[9].frequency_hz);
+    CHECK_EQUAL(-10, fake_hal_equalizer().bands[9].gain_tenths);
 }
 
 static void an_unchanged_choice_is_not_written_again(void)
@@ -496,6 +517,7 @@ int main(void)
         TEST_CASE(leaving_the_editor_saves_the_custom_curve),
         TEST_CASE(holding_back_saves_and_goes_home_while_adjusting),
         TEST_CASE(the_saved_choice_comes_back_at_start),
+        TEST_CASE(the_tenth_band_reaches_audio_after_reload),
         TEST_CASE(an_unchanged_choice_is_not_written_again),
         TEST_CASE(the_file_list_lists_txt_presets),
         TEST_CASE(the_settings_summary_uses_seven_characters_and_the_list_the_whole_name),

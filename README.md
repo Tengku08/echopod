@@ -31,7 +31,7 @@ The hardware knowledge it relies on comes largely from the [ReChord](https://git
 - **Cover Flow**, with every album and a Random album tile, and **Now Playing** with the cover, progress and seeking.
 - **A library built on the player:** Artists, Album Artists, Albums, Genres, Folders, All Songs, Playlists (M3U and M3U8) and Favorites, with fast scroll and letter jumps. Or build it on a computer with **echo-sync**.
 - **Queue and modes:** shuffle songs or albums, repeat, and Up Next (Play Next, Add to Up Next). The queue and position come back after power-off.
-- **Equalizer:** FiiO's presets and a 7-band Custom EQ.
+- **Equalizer:** FiiO's presets and a 10-band Custom EQ.
 - **Themes:** thirteen built in, four of which (Cassette, VU meters, Turntable and LCD deck) redraw Now Playing. From 0.13.0, a theme file on the card changes the colours, shapes, fonts and wallpaper, and can draw Home and Now Playing itself. Make one in the [theme editor](https://basilskywalk.github.io/echopod/).
 - **Portrait mode:** Settings → Orientation turns the screen upright either way, with layouts made for it. The volume rocker turns with it.
 - **Languages:** Settings → Language: English, Simplified Chinese, Japanese, Korean, German, French, Spanish, Italian, Portuguese, Dutch, Swedish, Danish, Norwegian, Finnish, Russian, Ukrainian, Polish, Indonesian and Vietnamese. The choice applies after a restart. Titles and artists in Cyrillic, Greek, Polish, Czech, Turkish, Romanian and Vietnamese letters draw too.

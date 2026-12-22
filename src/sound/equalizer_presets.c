@@ -5,7 +5,7 @@
 enum {
     PRESET_MAX_BANDS = 5,
     PRESET_Q_HUNDREDTHS = 140,
-    CUSTOM_Q_HUNDREDTHS = 100,
+    CUSTOM_Q_HUNDREDTHS = 141,
     DB_TENTHS = 10
 };
 
@@ -19,8 +19,8 @@ typedef struct PresetShape {
     PresetBand bands[PRESET_MAX_BANDS];
 } PresetShape;
 
-const uint16_t EQUALIZER_CUSTOM_FREQUENCIES[EQUALIZER_CUSTOM_BANDS] = {63,   160,  400,  1000,
-                                                                       2500, 6300, 16000};
+const uint16_t EQUALIZER_CUSTOM_FREQUENCIES[EQUALIZER_CUSTOM_BANDS] = {
+    31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
 
 ECHO_RESIDENT static const PresetShape SHAPES[EQUALIZER_PRESET_CUSTOM] = {
     [EQUALIZER_PRESET_OFF] = {0, {{0, 0}}},

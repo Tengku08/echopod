@@ -21,7 +21,7 @@ target_compile_options(echo_options INTERFACE
 
 add_library(echo_compact INTERFACE)
 if(CMAKE_CROSSCOMPILING)
-    target_compile_options(echo_compact INTERFACE -Os)
+    target_compile_options(echo_compact INTERFACE -Oz -fipa-pta)
 endif()
 
 if(ECHO_SANITIZE)

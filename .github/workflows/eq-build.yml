@@ -1,0 +1,35 @@
+name: EchoPod ten-band experimental build
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/10-band-eq, main]
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-dev ninja-build
+          python -m pip install -r tools/requirements.txt
+      - run: |
+          cmake -S . -B build/host -G Ninja -DECHO_BUILD_SIM=OFF -DCMAKE_C_FLAGS=-Wno-error=conversion
+          cmake --build build/host --target test_equalizer test_equalizer_file test_equalizer_files test_equalizer_screen test_equalizer_text
+          ctest --test-dir build/host -R '^test_equalizer' --no-tests=error --output-on-failure
+      - run: |
+          cmake --preset release
+          cmake --build --preset release -j 2
+          cd build/release
+          sha256sum HIFIEC90.IMG > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EchoPod-10band-experimental
+          if-no-files-found: error
+          path: |
+            build/release/HIFIEC90.IMG
+            build/release/SHA256SUMS

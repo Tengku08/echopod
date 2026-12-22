@@ -4,15 +4,20 @@
 #include "core/resident.h"
 
 enum {
-    VERSION = 2,
+    VERSION = 3,
+    VERSION_2 = 2,
+    LEGACY_BANDS = 7,
+    LEGACY_NAME_LENGTH = 14,
+    LEGACY_NAME = 16,
+    LEGACY_CHECKSUM = LEGACY_NAME + EQUALIZER_PRESET_NAME_CAPACITY,
     VERSION_1 = 1,
     VERSION_1_SIZE = 20,
     MAGIC_SIZE = 4,
     VERSION_FIELD = 4,
     PRESET_FIELD = 6,
     GAINS_FIELD = 7,
-    NAME_LENGTH_FIELD = 14,
-    NAME_FIELD = 16,
+    NAME_LENGTH_FIELD = 17,
+    NAME_FIELD = 20,
     CHECKSUM_FIELD = NAME_FIELD + EQUALIZER_PRESET_NAME_CAPACITY,
     VERSION_1_CHECKSUM_FIELD = 16,
     GAIN_OFFSET = -EQUALIZER_GAIN_MIN_DB,
@@ -56,7 +61,7 @@ void equalizer_file_encode(const EqualizerChoice *choice, uint8_t *bytes)
     }
 }
 
-static bool magic_valid(const uint8_t *bytes)
+ECHO_STARTUP_HELPER static bool magic_valid(const uint8_t *bytes)
 {
     for (int index = 0; index < MAGIC_SIZE; index++) {
         if (bytes[index] != MAGIC[index]) {
@@ -77,55 +82,48 @@ ECHO_STARTUP_HELPER static bool header_valid(const uint8_t *bytes, uint32_t chec
            checksum == checksum_of(bytes, checksum_field);
 }
 
-static bool values_valid(const uint8_t *bytes, bool has_name)
-{
-    if (bytes[PRESET_FIELD] >= EQUALIZER_PRESET_COUNT) {
-        return false;
-    }
-    for (int band = 0; band < EQUALIZER_CUSTOM_BANDS; band++) {
-        if (bytes[GAINS_FIELD + band] > GAIN_STEPS) {
-            return false;
-        }
-    }
-    if (has_name && bytes[NAME_LENGTH_FIELD] >= EQUALIZER_PRESET_NAME_CAPACITY) {
-        return false;
-    }
-    return true;
-}
+// Keep each old boost once, at the nearest octave. New bands start flat.
+static const uint8_t LEGACY_DESTINATION[LEGACY_BANDS] = {1, 2, 4, 5, 6, 8, 9};
 
-static void decode_common(const uint8_t *bytes, EqualizerChoice *choice)
-{
-    choice->preset = (EqualizerPreset)bytes[PRESET_FIELD];
-    for (int band = 0; band < EQUALIZER_CUSTOM_BANDS; band++) {
-        choice->custom_gains[band] = (int8_t)(bytes[GAINS_FIELD + band] - GAIN_OFFSET);
-    }
-}
+_Static_assert(CHECKSUM_FIELD + 4 == EQUALIZER_FILE_SIZE, "EQ record size");
+_Static_assert(GAINS_FIELD + EQUALIZER_CUSTOM_BANDS <= NAME_LENGTH_FIELD, "EQ gain overlap");
 
-bool equalizer_file_decode(const uint8_t *bytes, uint32_t length, EqualizerChoice *choice)
+ECHO_STARTUP_CODE bool equalizer_file_decode(const uint8_t *bytes, uint32_t length, EqualizerChoice *choice)
 {
     if (length < VERSION_1_SIZE || !magic_valid(bytes)) {
         return false;
     }
-    if (bytes[VERSION_FIELD] == VERSION_1) {
-        if (!header_valid(bytes, VERSION_1_CHECKSUM_FIELD, VERSION_1) ||
-            !values_valid(bytes, false)) {
-            return false;
-        }
-        *choice = equalizer_file_defaults();
-        decode_common(bytes, choice);
-        return true;
-    }
-    if (bytes[VERSION_FIELD] != VERSION || length < EQUALIZER_FILE_SIZE ||
-        !header_valid(bytes, CHECKSUM_FIELD, VERSION) || !values_valid(bytes, true)) {
+    uint8_t version = bytes[VERSION_FIELD];
+    if (version != VERSION_1 && version != VERSION_2 && version != VERSION) {
         return false;
     }
-    *choice = equalizer_file_defaults();
-    decode_common(bytes, choice);
-    uint32_t name_length = bytes[NAME_LENGTH_FIELD];
-    for (uint32_t index = 0; index < name_length; index++) {
-        choice->preset_name[index] = (char)bytes[NAME_FIELD + index];
+    bool legacy = version != VERSION;
+    uint32_t field = version == VERSION_1 ? VERSION_1_CHECKSUM_FIELD
+                                          : legacy ? LEGACY_CHECKSUM : CHECKSUM_FIELD;
+    if (length < field + 4 || !header_valid(bytes, field, version) ||
+        bytes[PRESET_FIELD] >= EQUALIZER_PRESET_COUNT) {
+        return false;
     }
-    choice->preset_name[name_length] = '\0';
+    uint32_t name_length = version == VERSION_1 ? 0 : bytes[legacy ? LEGACY_NAME_LENGTH : NAME_LENGTH_FIELD];
+    if (name_length >= EQUALIZER_PRESET_NAME_CAPACITY) {
+        return false;
+    }
+    int count = legacy ? LEGACY_BANDS : EQUALIZER_CUSTOM_BANDS;
+    for (int band = 0; band < count; band++) {
+        if (bytes[GAINS_FIELD + band] > GAIN_STEPS) {
+            return false;
+        }
+    }
+    *choice = equalizer_file_defaults();
+    choice->preset = (EqualizerPreset)bytes[PRESET_FIELD];
+    for (int band = 0; band < count; band++) {
+        int destination = legacy ? LEGACY_DESTINATION[band] : band;
+        choice->custom_gains[destination] = (int8_t)(bytes[GAINS_FIELD + band] - GAIN_OFFSET);
+    }
+    uint32_t start = legacy ? LEGACY_NAME : NAME_FIELD;
+    for (uint32_t index = 0; index < name_length; index++) {
+        choice->preset_name[index] = (char)bytes[start + index];
+    }
     return true;
 }
 

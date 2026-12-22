@@ -59,7 +59,7 @@ static void copy_name(char *destination, const char *source)
     destination[index] = '\0';
 }
 
-static bool read_choice(uint8_t *bytes, uint32_t *length)
+ECHO_STARTUP_CODE static bool read_choice(uint8_t *bytes, uint32_t *length)
 {
     HalFile file;
     if (!hal_file_open(&file, EQUALIZER_STORE_PATH)) {
@@ -141,7 +141,7 @@ bool equalizer_store_file_curve(const char *name, EqualizerCurve *curve, Equaliz
     return parsed;
 }
 
-void equalizer_store_load(EqualizerStore *store)
+ECHO_STARTUP_CODE void equalizer_store_load(EqualizerStore *store)
 {
     uint8_t bytes[EQUALIZER_FILE_SIZE] = {0};
     uint32_t length = 0;

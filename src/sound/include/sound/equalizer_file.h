@@ -6,7 +6,7 @@
 #include "sound/equalizer_presets.h"
 
 enum {
-    EQUALIZER_FILE_SIZE = 84,
+    EQUALIZER_FILE_SIZE = 88,
     EQUALIZER_PRESET_NAME_CAPACITY = 64
 };
 

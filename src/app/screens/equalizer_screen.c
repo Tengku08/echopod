@@ -19,8 +19,8 @@ enum {
     COLUMN_HEIGHT = 82,
     ZERO_Y = 93,
     PIXELS_PER_DB = 3,
-    COLUMN_WIDTH = 44,
-    COLUMN_LEFT = 6,
+    COLUMN_WIDTH = 30,
+    COLUMN_LEFT = 10,
     TRACK_WIDTH = 2,
     BAR_WIDTH = 8,
     KNOB_WIDTH = 18,
@@ -30,7 +30,7 @@ enum {
     LINE_HEIGHT = 16,
     STACK_INFO_GAP = 4,
     STACK_ROWS_GAP = 6,
-    STACK_ROW_HEIGHT = 24,
+    STACK_ROW_HEIGHT = 18,
     STACK_ROW_INSET = 6,
     STACK_LABEL_WIDTH = 36,
     STACK_TRACK_HEIGHT = 2,
@@ -60,10 +60,11 @@ static const StringId PRESET_NAMES[EQUALIZER_PRESET_FILE] = {STR_OFF,
                                                              STR_SETTINGS_EQ_JAZZ,
                                                              STR_SETTINGS_EQ_UNIQUE,
                                                              STR_SETTINGS_EQ_CUSTOM};
-static const char *const BAND_LABELS[EQUALIZER_CUSTOM_BANDS] = {"63",   "160",  "400", "1k",
-                                                                "2.5k", "6.3k", "16k"};
+static const char *const BAND_LABELS[EQUALIZER_CUSTOM_BANDS] = {
+    "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"};
 static const char *const BAND_NAMES[EQUALIZER_CUSTOM_BANDS] = {
-    "63 Hz", "160 Hz", "400 Hz", "1 kHz", "2.5 kHz", "6.3 kHz", "16 kHz"};
+    "31 Hz", "63 Hz", "125 Hz", "250 Hz", "500 Hz",
+    "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"};
 static const char CHECK_MARK[] = "\xE2\x9C\x93";
 
 const char *equalizer_screen_preset_name(EqualizerPreset preset)
